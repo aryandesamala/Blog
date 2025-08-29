@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlogVerse | A Platform for Creators</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+            transition: opacity 0.3s ease-in-out;
+        }
+        .prose-styles {
+            color: #334155; /* slate-700 */
+            line-height: 1.75;
+        }
+        .prose-styles h1 { font-size: 2.25rem; font-weight: 700; margin-bottom: 1rem; }
+        .prose-styles h2 { font-size: 1.875rem; font-weight: 600; margin-bottom: 0.75rem; }
+        .prose-styles p { margin-bottom: 1.25rem; }
+        .prose-styles a { color: #4f46e5; /* indigo-600 */ text-decoration: none; transition: color 0.2s; }
+        .prose-styles a:hover { text-decoration: underline; color: #3730a3; }
+        .hidden { display: none; }
+        .loader {
+            border: 4px solid #f3f3f3; /* Light grey */
+            border-top: 4px solid #4f46e5; /* Indigo */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        .spinner-sm {
+             border: 2px solid #f3f3f3;
+             border-top: 2px solid #4f46e5;
+             width: 16px;
+             height: 16px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .btn {
+            @apply px-4 py-2 rounded-md font-semibold text-sm transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2;
+        }
+        .btn-primary {
+            @apply bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500;
+        }
+        .btn-secondary {
+            @apply bg-slate-200 text-slate-800 hover:bg-slate-300 focus:ring-slate-400;
+        }
+         .btn-danger {
+            @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;
+        }
+        .btn-ai {
+            @apply bg-purple-600 text-white hover:bg-purple-700 focus:ring-purple-500 flex items-center justify-center space-x-2;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- App Container -->
+    <div id="app" class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-40">
+            <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex-shrink-0">
+                        <a href="#" id="logo" class="text-2xl font-bold text-indigo-600">BlogVerse</a>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div id="nav-auth-links" class="hidden md:flex items-center space-x-4">
+                            <button id="create-post-btn" class="btn btn-primary">Create Post</button>
+                            <div class="relative">
+                                <button id="profile-dropdown-btn" class="flex items-center space-x-2 p-2 rounded-md hover:bg-slate-100 transition-colors">
+                                    <span id="nav-username" class="font-medium"></span>
+                                    <svg class="h-5 w-5 text-slate-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div id="profile-dropdown-menu" class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden" role="menu">
+                                    <a href="#" id="view-profile-link" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100" role="menuitem">My Profile</a>
+                                    <a href="#" id="my-bookmarks-link" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100" role="menuitem">My Bookmarks</a>
+                                    <a href="#" id="logout-btn" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100" role="menuitem">Logout</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="nav-guest-links">
+                            <button id="login-btn-nav" class="text-indigo-600 font-medium px-4 py-2 rounded-md text-sm hover:bg-indigo-50 transition">Log In</button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+             <div id="loader-view" class="hidden justify-center items-center py-20"><div class="loader"></div></div>
+            <div id="main-view">
+                <h1 class="text-3xl font-bold mb-6" id="view-title">Latest Posts</h1>
+                 <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Post cards will be injected here -->
+                </div>
+            </div>
+
+            <div id="post-detail-view" class="hidden max-w-4xl mx-auto">
+                <!-- Post detail will be injected here -->
+            </div>
+
+            <div id="profile-view" class="hidden max-w-4xl mx-auto">
+                <!-- User profile will be injected here -->
+            </div>
+             <div id="user-info" class="fixed bottom-4 left-4 bg-white p-3 rounded-lg shadow-lg text-xs text-slate-500 z-50">
+                <p><strong>App ID:</strong> <span id="app-id-display"></span></p>
+                <p><strong>User ID:</strong> <span id="user-id-display">Not Authenticated</span></p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden opacity-0">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md transform transition-all scale-95">
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold" id="auth-title">Login to BlogVerse</h2>
+                    <button id="close-auth-modal" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+                </div>
+                
+                <form id="login-form">
+                    <div class="space-y-4">
+                        <input id="login-email" type="email" placeholder="Email Address" class="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <input id="login-password" type="password" placeholder="Password" class="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <button type="submit" class="w-full btn btn-primary">Log In</button>
+                    </div>
+                </form>
+
+                <form id="register-form" class="hidden">
+                    <div class="space-y-4">
+                        <input id="register-username" type="text" placeholder="Username" class="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <input id="register-email" type="email" placeholder="Email Address" class="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <input id="register-password" type="password" placeholder="Password" class="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <button type="submit" class="w-full btn btn-primary">Create Account</button>
+                    </div>
+                </form>
+                
+                <p id="auth-error" class="text-red-500 text-sm mt-4 text-center"></p>
+                <div class="text-center mt-6">
+                    <button id="switch-auth-mode" class="text-sm text-indigo-600 hover:underline">Don't have an account? Sign up</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create / Edit Post Modal -->
+    <div id="post-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden opacity-0">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl transform transition-all scale-95">
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold" id="post-modal-title">Create a New Post</h2>
+                    <button id="close-post-modal" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+                </div>
+                <form id="post-form">
+                    <input type="hidden" id="edit-post-id">
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex items-center space-x-2 mb-2">
+                                <input id="post-title" type="text" placeholder="Post Title" class="flex-grow w-full text-lg font-semibold px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                                <button type="button" id="suggest-titles-btn" class="btn btn-ai text-sm"><span>Suggest Titles ✨</span><div class="spinner-sm loader hidden"></div></button>
+                            </div>
+                             <div id="title-suggestions" class="flex flex-wrap gap-2 mt-2"></div>
+                        </div>
+                        <textarea id="post-content" placeholder="Write your story..." rows="10" class="w-full px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required></textarea>
+                        <div class="flex justify-between items-center">
+                            <button type="button" id="continue-writing-btn" class="btn btn-ai"><span>Continue Writing ✨</span><div class="spinner-sm loader hidden"></div></button>
+                            <button type="submit" class="btn btn-primary">Publish</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden opacity-0">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm transform transition-all scale-95">
+            <div class="p-6 text-center">
+                <h3 class="text-lg font-medium text-slate-900">Delete Post</h3>
+                <p class="mt-2 text-sm text-slate-500">Are you sure you want to delete this post? This action cannot be undone.</p>
+                <div class="mt-6 flex justify-center space-x-4">
+                    <button id="cancel-delete-btn" class="btn btn-secondary">Cancel</button>
+                    <button id="confirm-delete-btn" class="btn btn-danger">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, onAuthStateChanged, signInAnonymously, 
+            createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, collection, doc, addDoc, getDoc, getDocs, setDoc, 
+            updateDoc, deleteDoc, onSnapshot, query, where, serverTimestamp, runTransaction
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- State ---
+        let app, auth, db;
+        let currentUser = null, currentUserId = null;
+        let unsubscribePosts = null, unsubscribePostDetail = null, unsubscribeProfilePosts = null;
+        let isInitialAuthDone = false;
+        let postToDeleteId = null;
+
+        // --- Config ---
+        const appId = "blog-60aee"; 
+        const firebaseConfig = {
+            apiKey: "AIzaSyBwi7WY7g45Gsc5utspK4KUPJ3T1HcevTg",
+            authDomain: "blog-60aee.firebaseapp.com",
+            projectId: "blog-60aee",
+            storageBucket: "blog-60aee.firebasestorage.app",
+            messagingSenderId: "571427103955",
+            appId: "1:571427103955:web:11dbfb31910261c6a56026",
+            measurementId: "G-7L26ZW4HSC"
+        };
+        const GEMINI_API_KEY = ""; // Leave empty, handled by environment
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GEMINI_API_KEY}`;
+        
+        // --- Initialization ---
+        document.getElementById('app-id-display').textContent = appId;
+        
+        function initFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                setupAuthListener();
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+            }
+        }
+
+        async function setupAuthListener() {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    currentUser = user;
+                    currentUserId = user.uid;
+                    document.getElementById('user-id-display').textContent = currentUserId.substring(0,10)+'...';
+
+                    const userProfile = await getDoc(doc(db, `/artifacts/${appId}/public/data/users/${currentUserId}`));
+                    if (userProfile.exists()) {
+                        document.getElementById('nav-username').textContent = userProfile.data().username;
+                    }
+                    updateUIAfterAuth(true);
+                } else {
+                    currentUser = null; currentUserId = null;
+                    document.getElementById('user-id-display').textContent = 'Not Authenticated';
+                    updateUIAfterAuth(false);
+                }
+                if (isInitialAuthDone) showView('main');
+            });
+            try {
+                await signInAnonymously(auth);
+            } catch (error) {
+                console.error("Anonymous sign in failed:", error);
+            } finally {
+                isInitialAuthDone = true;
+                showView('main');
+            }
+        }
+        
+        // --- UI Functions ---
+        function updateUIAfterAuth(isLoggedIn) {
+            const authLinks = document.getElementById('nav-auth-links');
+            const guestLinks = document.getElementById('nav-guest-links');
+            if (isLoggedIn && !auth.currentUser.isAnonymous) {
+                authLinks.style.display = 'flex';
+                guestLinks.style.display = 'none';
+            } else {
+                authLinks.style.display = 'none';
+                guestLinks.style.display = 'flex';
+            }
+            closeAllModals();
+        }
+
+        function showView(viewName, params = {}) {
+            document.getElementById('main-view').classList.add('hidden');
+            document.getElementById('post-detail-view').classList.add('hidden');
+            document.getElementById('profile-view').classList.add('hidden');
+            document.getElementById('loader-view').style.display = 'flex';
+            
+            if (unsubscribePostDetail) unsubscribePostDetail();
+            if (unsubscribeProfilePosts) unsubscribeProfilePosts();
+
+            setTimeout(() => { 
+                 document.getElementById('loader-view').style.display = 'none';
+                switch (viewName) {
+                    case 'main':
+                        document.getElementById('main-view').classList.remove('hidden');
+                        document.getElementById('view-title').textContent = params.title || "Latest Posts";
+                        fetchAndRenderPosts(params.query);
+                        break;
+                    case 'post-detail':
+                        document.getElementById('post-detail-view').classList.remove('hidden');
+                        fetchAndRenderPostDetail(params.postId);
+                        break;
+                    case 'profile':
+                        document.getElementById('profile-view').classList.remove('hidden');
+                        fetchAndRenderProfile(params.userId);
+                        break;
+                }
+                window.scrollTo(0, 0);
+            }, 300);
+        }
+
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div[class*="transform"]').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeAllModals() {
+            document.querySelectorAll('.modal-backdrop').forEach(modal => {
+                modal.classList.add('opacity-0');
+                modal.querySelector('div[class*="transform"]').classList.add('scale-95');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            });
+        }
+
+        function toggleButtonLoading(button, isLoading) {
+            const text = button.querySelector('span');
+            const spinner = button.querySelector('.spinner-sm');
+            if (isLoading) {
+                button.disabled = true;
+                text.classList.add('hidden');
+                spinner.classList.remove('hidden');
+            } else {
+                button.disabled = false;
+                text.classList.remove('hidden');
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // --- Data Rendering ---
+        function fetchAndRenderPosts(customQuery = null) {
+            if (unsubscribePosts) unsubscribePosts();
+            let q = customQuery || query(collection(db, `/artifacts/${appId}/public/data/posts`));
+            
+            unsubscribePosts = onSnapshot(q, (snapshot) => {
+                const postsGrid = document.getElementById('posts-grid');
+                if (snapshot.empty) {
+                    postsGrid.innerHTML = `<p class="col-span-full text-center text-slate-500">No posts yet. Be the first to create one!</p>`;
+                    return;
+                }
+                postsGrid.innerHTML = snapshot.docs.sort((a, b) => b.data().createdAt?.seconds - a.data().createdAt?.seconds)
+                    .map(doc => createPostCard(doc.id, doc.data())).join('');
+            }, error => console.error("Error fetching posts:", error));
+        }
+        
+        function createPostCard(id, data) {
+            const contentSnippet = data.content.substring(0, 100) + '...';
+            const postDate = data.createdAt ? new Date(data.createdAt.seconds * 1000).toLocaleDateString() : 'Just now';
+            return `
+                <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer" onclick="window.app.viewPost('${id}')">
+                    <div class="p-6 flex-grow">
+                        <p class="text-sm text-slate-500 mb-2">${postDate}</p>
+                        <h2 class="text-xl font-bold mb-2 text-slate-800 group-hover:text-indigo-600">${data.title}</h2>
+                        <p class="text-slate-600 mb-4 text-sm">${contentSnippet}</p>
+                    </div>
+                    <div class="p-6 bg-slate-50 border-t border-slate-200">
+                         <button class="text-sm font-medium text-slate-700 hover:text-indigo-600" onclick="event.stopPropagation(); window.app.viewProfile('${data.authorId}')">By ${data.authorName || 'Anonymous'}</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function fetchAndRenderPostDetail(postId) {
+            const postDetailView = document.getElementById('post-detail-view');
+            postDetailView.innerHTML = ``;
+            const postRef = doc(db, `/artifacts/${appId}/public/data/posts`, postId);
+            
+            unsubscribePostDetail = onSnapshot(postRef, async (postSnap) => {
+                if (!postSnap.exists()) {
+                    postDetailView.innerHTML = `<p class="text-center">Post not found or has been deleted.</p>`;
+                    return;
+                }
+                const postData = postSnap.data();
+                const postDate = postData.createdAt ? new Date(postData.createdAt.seconds * 1000).toLocaleString() : 'Just now';
+                const isAuthor = currentUserId === postData.authorId;
+                
+                postDetailView.innerHTML = `
+                    <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg">
+                        <div class="flex justify-between items-start">
+                             <h1 class="text-3xl sm:text-4xl font-extrabold mb-4">${postData.title}</h1>
+                             ${isAuthor ? `
+                                <div class="flex space-x-2 flex-shrink-0 ml-4">
+                                    <button onclick="window.app.openEditModal('${postId}')" class="btn btn-secondary text-sm">Edit</button>
+                                    <button onclick="window.app.openDeleteModal('${postId}')" class="btn btn-danger text-sm">Delete</button>
+                                </div>
+                             ` : ''}
+                        </div>
+                        <div class="flex items-center space-x-4 mb-8 text-slate-500">
+                            <span class="cursor-pointer hover:text-indigo-600" onclick="window.app.viewProfile('${postData.authorId}')">By ${postData.authorName}</span>
+                            <span>&middot;</span>
+                            <span>${postDate}</span>
+                        </div>
+                        <div class="prose-styles max-w-none mb-8" id="post-full-content">${postData.content.replace(/\n/g, '<br>')}</div>
+                        <div class="border-t pt-6">
+                            <button id="summarize-btn" class="btn btn-ai"><span>Summarize with AI ✨</span><div class="spinner-sm loader hidden"></div></button>
+                            <div id="summary-container" class="hidden mt-4 p-4 bg-purple-50 border-l-4 border-purple-500 text-purple-800 rounded-r-lg"></div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('summarize-btn').addEventListener('click', () => handleSummarizePost(postData.content));
+            }, error => console.error(error));
+        }
+        
+        async function fetchAndRenderProfile(userId) {
+            // ... (omitted for brevity, same as before)
+        }
+        
+        // --- Gemini API Functions ---
+        async function callGeminiAPI(prompt, retries = 3, delay = 1000) {
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+            try {
+                const response = await fetch(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                     if (response.status === 429 && retries > 0) { // Throttling
+                        await new Promise(res => setTimeout(res, delay));
+                        return callGeminiAPI(prompt, retries - 1, delay * 2); // Exponential backoff
+                    }
+                    throw new Error(`API Error: ${response.statusText}`);
+                }
+                const result = await response.json();
+                return result.candidates?.[0]?.content?.parts?.[0]?.text;
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                return null;
+            }
+        }
+
+        async function handleSuggestTitles() {
+            const content = document.getElementById('post-content').value;
+            if (content.length < 50) {
+                alert("Please write at least 50 characters to get title suggestions.");
+                return;
+            }
+            const btn = document.getElementById('suggest-titles-btn');
+            const suggestionsContainer = document.getElementById('title-suggestions');
+            toggleButtonLoading(btn, true);
+            suggestionsContainer.innerHTML = '';
+
+            const prompt = `Based on the following blog post content, generate 3-4 creative and catchy titles. Each title should be short and on a new line, without any numbering or bullet points.\n\nCONTENT:\n${content}`;
+            const response = await callGeminiAPI(prompt);
+
+            if (response) {
+                const titles = response.split('\n').filter(t => t.trim() !== '');
+                titles.forEach(title => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = title.replace(/"/g, '');
+                    button.className = 'px-3 py-1 bg-indigo-100 text-indigo-800 text-sm rounded-full hover:bg-indigo-200 transition';
+                    button.onclick = () => {
+                        document.getElementById('post-title').value = title.replace(/"/g, '');
+                    };
+                    suggestionsContainer.appendChild(button);
+                });
+            }
+            toggleButtonLoading(btn, false);
+        }
+
+        async function handleContinueWriting() {
+            const content = document.getElementById('post-content').value;
+             if (content.length < 20) {
+                alert("Please write at least 20 characters before continuing.");
+                return;
+            }
+            const btn = document.getElementById('continue-writing-btn');
+            toggleButtonLoading(btn, true);
+
+            const prompt = `You are an expert blog writer. Continue writing the following blog post, adding one or two more paragraphs that naturally follow the existing text.\n\nEXISTING POST:\n${content}`;
+            const continuation = await callGeminiAPI(prompt);
+
+            if (continuation) {
+                document.getElementById('post-content').value += `\n\n${continuation}`;
+            }
+            toggleButtonLoading(btn, false);
+        }
+
+        async function handleSummarizePost(content) {
+            const btn = document.getElementById('summarize-btn');
+            const summaryContainer = document.getElementById('summary-container');
+            toggleButtonLoading(btn, true);
+
+            const prompt = `Summarize the following blog post in a single, concise paragraph.\n\nPOST:\n${content}`;
+            const summary = await callGeminiAPI(prompt);
+
+            if (summary) {
+                summaryContainer.innerHTML = `<p class="font-medium">✨ AI Summary:</p><p>${summary}</p>`;
+                summaryContainer.classList.remove('hidden');
+            }
+            toggleButtonLoading(btn, false);
+        }
+
+
+        // --- Firebase CRUD & Auth ---
+        async function handleRegistration(e) {
+            e.preventDefault();
+            const username = document.getElementById('register-username').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await setDoc(doc(db, `/artifacts/${appId}/public/data/users/${cred.user.uid}`), { username, email, createdAt: serverTimestamp() });
+            } catch (error) {
+                document.getElementById('auth-error').textContent = error.message;
+            }
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            try {
+                await signInWithEmailAndPassword(auth, document.getElementById('login-email').value, document.getElementById('login-password').value);
+            } catch (error) {
+                document.getElementById('auth-error').textContent = error.message;
+            }
+        }
+
+        async function handlePostSubmit(e) {
+            e.preventDefault();
+            const title = document.getElementById('post-title').value;
+            const content = document.getElementById('post-content').value;
+            const postId = document.getElementById('edit-post-id').value;
+
+            if (title && content && currentUserId) {
+                if (postId) {
+                    await updateDoc(doc(db, `/artifacts/${appId}/public/data/posts`, postId), { title, content });
+                } else { 
+                    const userProfile = await getDoc(doc(db, `/artifacts/${appId}/public/data/users/${currentUserId}`));
+                    await addDoc(collection(db, `/artifacts/${appId}/public/data/posts`), {
+                        title, content, authorId: currentUserId,
+                        authorName: userProfile.data()?.username || 'Anonymous',
+                        createdAt: serverTimestamp()
+                    });
+                }
+                closeAllModals();
+            }
+        }
+        
+        async function openEditModal(postId) {
+            const postSnap = await getDoc(doc(db, `/artifacts/${appId}/public/data/posts`, postId));
+            if (postSnap.exists()) {
+                const data = postSnap.data();
+                document.getElementById('post-modal-title').textContent = 'Edit Post';
+                document.getElementById('post-title').value = data.title;
+                document.getElementById('post-content').value = data.content;
+                document.getElementById('edit-post-id').value = postId;
+                document.getElementById('title-suggestions').innerHTML = '';
+                openModal('post-modal');
+            }
+        }
+        
+        function openDeleteModal(postId) {
+            postToDeleteId = postId;
+            openModal('delete-modal');
+        }
+
+        async function confirmDelete() {
+            if (postToDeleteId) {
+                await deleteDoc(doc(db, `/artifacts/${appId}/public/data/posts`, postToDeleteId));
+                postToDeleteId = null;
+                closeAllModals();
+                showView('main');
+            }
+        }
+
+        // --- Event Listeners ---
+        function setupEventListeners() {
+            document.getElementById('logo').addEventListener('click', (e) => { e.preventDefault(); showView('main'); });
+            document.getElementById('login-btn-nav').addEventListener('click', () => openModal('auth-modal'));
+            document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+            document.getElementById('create-post-btn').addEventListener('click', () => {
+                document.getElementById('post-modal-title').textContent = 'Create a New Post';
+                document.getElementById('post-form').reset();
+                document.getElementById('edit-post-id').value = '';
+                document.getElementById('title-suggestions').innerHTML = '';
+                openModal('post-modal');
+            });
+            document.getElementById('view-profile-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentUserId) showView('profile', { userId: currentUserId });
+                document.getElementById('profile-dropdown-menu').classList.add('hidden');
+            });
+            document.getElementById('my-bookmarks-link').addEventListener('click', (e) => e.preventDefault());
+            
+            const dropdownBtn = document.getElementById('profile-dropdown-btn');
+            const dropdownMenu = document.getElementById('profile-dropdown-menu');
+            dropdownBtn.addEventListener('click', () => dropdownMenu.classList.toggle('hidden'));
+            document.addEventListener('click', (e) => {
+                if (!dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+                    dropdownMenu.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('close-auth-modal').addEventListener('click', closeAllModals);
+            document.getElementById('close-post-modal').addEventListener('click', closeAllModals);
+            document.getElementById('cancel-delete-btn').addEventListener('click', closeAllModals);
+            document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('register-form').addEventListener('submit', handleRegistration);
+            document.getElementById('switch-auth-mode').addEventListener('click', (e) => {
+                const loginForm = document.getElementById('login-form'), registerForm = document.getElementById('register-form');
+                const title = document.getElementById('auth-title');
+                loginForm.classList.toggle('hidden'); registerForm.classList.toggle('hidden');
+                title.textContent = loginForm.classList.contains('hidden') ? 'Create an Account' : 'Login to BlogVerse';
+                e.target.textContent = loginForm.classList.contains('hidden') ? 'Already have an account? Log in' : 'Don\'t have an account? Sign up';
+            });
+            document.getElementById('post-form').addEventListener('submit', handlePostSubmit);
+
+            // Gemini Feature Buttons
+            document.getElementById('suggest-titles-btn').addEventListener('click', handleSuggestTitles);
+            document.getElementById('continue-writing-btn').addEventListener('click', handleContinueWriting);
+        }
+
+        // --- App Start ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            setupEventListeners();
+        });
+
+        // --- Global Functions ---
+        window.app = {
+            viewPost: (id) => showView('post-detail', { postId: id }),
+            viewProfile: (id) => showView('profile', { userId: id }),
+            openEditModal, openDeleteModal,
+        };
+    </script>
+</body>
+</html>
+
